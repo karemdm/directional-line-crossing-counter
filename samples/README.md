@@ -5,7 +5,7 @@ Input clips to try the counter on, each with the counting lines that were used f
 | Clip | Length | Lines file | Source |
 |---|---|---|---|
 | [`shinjuku_90s.mp4`](shinjuku_90s.mp4) | 90 s | [`shinjuku_lines.json`](shinjuku_lines.json) (12 lines) | Tokyo Shinjuku crossing live webcam: https://www.youtube.com/watch?v=6dp-bvQ7RWo |
-| [`shinjuku_3min.mp4`](shinjuku_3min.mp4) | 3 min | [`shinjuku_lines.json`](shinjuku_lines.json) (12 lines) | same webcam, a different moment |
+| [`shinjuku_3min.mp4`](shinjuku_3min.mp4) | 3 min | [`shinjuku_lines.json`](shinjuku_lines.json) (12 lines) | Tokyo Shinjuku crossing live webcam (same as above, a different moment): https://www.youtube.com/watch?v=6dp-bvQ7RWo |
 | [`abbey_road_3min.mp4`](abbey_road_3min.mp4) | 3 min | [`abbey_road_lines.json`](abbey_road_lines.json) (4 lines) | Abbey Road crossing live webcam: https://www.youtube.com/watch?v=zMCea32gpmg |
 
 ## About the footage
