@@ -102,13 +102,17 @@ Source footage and attribution: see [results/README.md](results/README.md) and [
 Re-render a result from its saved tracks (no detector, no GPU, same counts):
 
 ```bash
-line-counter --input samples/abbey_road_3min.mp4 --lines samples/abbey_road_lines.json --no-display \n    --replay-tracks results/abbey_road_3min_tracks.jsonl --output outputs/abbey_road_replay.mp4 \n    --save-counts outputs/abbey_road_counts.json
+line-counter --input samples/abbey_road_3min.mp4 --lines samples/abbey_road_lines.json --no-display \
+    --replay-tracks results/abbey_road_3min_tracks.jsonl --output outputs/abbey_road_replay.mp4 \
+    --save-counts outputs/abbey_road_counts.json
 ```
 
 Or run the detector yourself on a sample (slow without a GPU):
 
 ```bash
-line-counter --input samples/abbey_road_3min.mp4 --lines samples/abbey_road_lines.json --no-display \n    --imgsz 1920 --conf 0.15 --tracker configs/botsort_reid_static.yaml --frame-step 3 \n    --output outputs/abbey_road_3min_counted.mp4
+line-counter --input samples/abbey_road_3min.mp4 --lines samples/abbey_road_lines.json --no-display \
+    --imgsz 1920 --conf 0.15 --tracker configs/botsort_reid_static.yaml --frame-step 3 \
+    --output outputs/abbey_road_3min_counted.mp4
 ```
 
 ## Usage
@@ -269,7 +273,7 @@ Run the tests with `pytest` (they only need the standard library).
 
 - [Ultralytics YOLOv8](https://github.com/ultralytics/ultralytics) detector and the BoT-SORT / ByteTrack tracker integration, AGPL-3.0.
 - `yolov8m.pt`: Ultralytics COCO-pretrained weights, AGPL-3.0.
-- `face_yolov8m.pt`: third-party YOLOv8 face detector, used only with `--blur-faces`. Origin and license are still to be confirmed (see [weights/README.md](weights/README.md)).
+- `face_yolov8m.pt`: YOLOv8 face detector from [Bingsu/adetailer](https://huggingface.co/Bingsu/adetailer) (Apache-2.0 per its model card), used only with `--blur-faces` (see [weights/README.md](weights/README.md)).
 - [OpenCV](https://opencv.org/) (Apache-2.0) for video I/O and drawing.
 
 ## License
