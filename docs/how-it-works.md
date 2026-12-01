@@ -279,7 +279,7 @@ Only the scooter case where both boxes exist in the crossing frame is touched:
 rider and scooter were two counts of one road user, and 0.5 leaves the
 motorcycle count only. The other scooter cases (a rider counted as person with
 no motorcycle box in that frame, and a label flipping between motorcycle and
-person) are not affected. On both Shinjuku runs 0.3 and 0.5 changed nothing. One
+person) are not affected. On both Shinjuku runs 0.3 and 0.5 remove nothing. One
 event is too little to choose a default from, so it stays `0` (off); 0.5 is the
 suggested value when riders are counted twice.
 
@@ -331,7 +331,7 @@ faces outside detected person boxes are never searched.
 | `--model` | `weights/yolov8m.pt` | Smaller models (`yolov8n.pt`, `yolov8s.pt`) are faster, larger ones (`yolov8l.pt`, `yolov8x.pt`) may detect more. |
 | `--tracker` | `botsort.yaml` | `bytetrack.yaml` is a lighter alternative. Custom YAML files can tune track buffer and matching thresholds. |
 | `--classes` | `0 2 3 5 7` | Any COCO class IDs supported by the model. |
-| `--min-cross-distance` | `0.05` | Fraction of the box height; 0 restores the original rule, larger values remove more jitter but also real crossings (see the evaluation above). |
+| `--min-cross-distance` | `0.05` | Fraction of the box height; 0 disables the filter, larger values remove more jitter but also real crossings (see the evaluation above). |
 | `--rider-overlap` | `0` | Fraction of the person box; 0.5 is a starting point when riders are counted twice. Needs class 1 or 3 in `--classes`. |
 
 Tips:

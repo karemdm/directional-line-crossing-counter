@@ -293,7 +293,7 @@ Run the tests with `pytest` (`pip install -e .[dev]`; no model or weights are ne
 ## Limitations
 
 - Counts depend entirely on detection and tracking quality. ID switches after occlusions can cause double counts; missed detections near a line can cause missed counts.
-- Standing on a line: without `--min-cross-distance` a person whose anchor jitters across a line is counted (the main source of false counts in the Abbey Road audit). With it, a track that first appears inside the band, or that only reaches the new side by less than the distance, is not counted, so real crossings can be lost too; neither option was verified beyond the audited videos.
+- Standing on a line: without `--min-cross-distance` a person whose anchor jitters across a line is counted (the main source of false counts in the Abbey Road check). With it, a track that first appears inside the band, or that only reaches the new side by less than the distance, is not counted, so real crossings can be lost too; neither option was verified beyond the audited videos.
 - `--rider-overlap` removes the person count only when a bicycle or motorcycle box overlaps in the crossing frame; a rider whose vehicle is not detected there is still counted, and a pedestrian walking behind a parked motorcycle can be mistaken for a rider.
 - Each track ID is counted once per line: an object that crosses, returns and crosses again is counted only the first time.
 - A track that disappears and comes back with the same ID (tracker buffer) is compared with its last known position, however long ago that was, so a person hidden behind a bus can be counted when they reappear on the other side of a line.
