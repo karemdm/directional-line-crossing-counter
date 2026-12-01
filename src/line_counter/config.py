@@ -1,4 +1,4 @@
-"""Processing configuration with the prototype defaults (standard library only)."""
+"""Processing configuration with the default settings (standard library only)."""
 
 from __future__ import annotations
 

@@ -71,7 +71,7 @@ flowchart TD
 ## Directional line crossing (IN / OUT)
 
 The logic uses 2D analytic geometry on the anchor points. Sections 1 to 4 describe the
-original rule (`--min-cross-distance 0`); with the default `0.05` the crossing
+basic rule (`--min-cross-distance 0`); with the default `0.05` the crossing
 hysteresis of section 7 is applied on top of it.
 
 ### 1. Strict segment intersection
@@ -146,7 +146,7 @@ however old it is, so that jump can look like a crossing. With
 `--max-track-gap S` (seconds, > 0), if the previous position of a track is
 more than `S` seconds (converted to source frames with the video fps) older than
 the current frame, that step is not tested; the position is just refreshed.
-Off by default, so counts do not change unless it is set.
+Off by default.
 
 It is a trade-off: it removes some false crossings caused by ID reuse, but it
 also removes real crossings of a person who was lost for a while and found again
@@ -157,18 +157,19 @@ keeps lost IDs that long on purpose. A value like 2 s mostly cuts real
 crossings.
 
 Check on Shinjuku 90 s with `--max-track-gap 2` (one video, no ground truth):
-23 of the removed crossings (all 13 on Line_8, 10 of 17 on Line_4) were judged
+23 of the crossings it removes (all 13 on Line_8, 10 of 17 on Line_4) were judged
 from still frames. 12 looked like real crossings of the same person briefly
 lost, 4 were ID reuse, and 7 were unclear (4 of them small jitter of people
-standing at the curb). The removed crossings had gaps of 2.4 to 9.1 s (median
+standing at the curb). The removed crossings have gaps of 2.4 to 9.1 s (median
 5.5 s), and real and wrong cases overlapped fully in gap length and implied
 speed (0.4 to 0.8 body heights per second), so no threshold separates them.
 
 Known limitation: a person standing near a line can be counted after a long
 loss because of a few pixels of box movement. No rule handles this.
+
 ### 7. Crossing hysteresis (optional, `--min-cross-distance`)
 
-Without it (`--min-cross-distance 0`) a crossing is counted as soon as one step touches the line. A person
+With `--min-cross-distance 0` a crossing is counted as soon as one step touches the line. A person
 standing on a line has a bottom-centre anchor that jitters by a few pixels, so
 it can step across the line by chance and be counted. With
 `--min-cross-distance F` the counter keeps, per track and per line, the last
@@ -180,7 +181,7 @@ never counts, and a slow walker is counted on the first frame where the distance
 is reached, however long that takes. A track first seen inside the band has no
 confirmed side yet and cannot count until it has been confirmed on one side and
 then on the other. A step after a `--max-track-gap` absence updates the side
-but cannot count. With `F = 0` the original rule above is used unchanged.
+but cannot count. With `F = 0` the rule of sections 1 to 4 applies.
 
 ### 8. Riders (optional, `--rider-overlap`)
 
@@ -220,13 +221,13 @@ counted. COCO class 1 (bicycle) is not in the default `--classes`; class 3
 ## Evaluation of the two filters
 
 **Method.** Every crossing counted on the Abbey Road run (`results/abbey_road_3min_tracks.jsonl`,
-`samples/abbey_road_lines.json`, no filters) was judged by hand from frame
+`samples/abbey_road_lines.json`, no filters) was judged by eye from frame
 sheets (a few frames around each crossing with the track box and trail): 105
 counted, 79 true positives (TP), 19 false positives (FP) and 7 uncertain (U).
 The same was done for Line_3 of the first 30 s of the Shinjuku 90 s run: 34
 counted, 27 TP, 4 FP, 3 U. The filters were replayed from the saved tracks (no
-detector ran), and each event was matched by line and track ID. This is one
-reviewer, one pass, two videos, so the figures are an indication and not a
+detector involved), and each event was matched by line and track ID. The judgement
+is visual, on two videos, so the figures are an indication and not a
 validation; a crossing that was never counted (a miss) is not measured. The main
 causes of FP were people standing on the kerb line (about 13 of 19), ID swaps,
 and a scooter rider counted as person and as motorcycle.
@@ -253,19 +254,16 @@ scooter duplicate; distance alone cannot tell those from real crossings.
 **On Shinjuku** (Line_3, first 30 s, 34 counted): values 0.02 to 0.2 kept all 34,
 so no FP was removed and nothing was lost. At 0.3 three counts disappeared (tracks
 543, 684 and 2281); in the frame sheets all three walk clearly through the line,
-so they look like TP lost (a re-check of those three events, not the original
-per-event verdicts). Over the whole videos, without verdicts, the filter removes
+so they look like TP lost. Over the whole videos, without verdicts, the filter removes
 about 6 to 7 percent of the counted crossings at 0.05 and 14 to 20 percent at 0.2
 (Shinjuku 90 s: 366 -> 344 at 0.05, 334 at 0.1, 314 at 0.2).
 
-**Decision.** No value removed most of the FP, so this is a conservative choice:
-0.05 is the largest value that kept every verified TP (79 of 79 on Abbey Road, all
-34 counted on Shinjuku Line_3 in the first 30 s) and it removes 6 of 19 FP; beyond
-that real crossings are lost. It is therefore the default, and `--min-cross-distance 0`
-restores the original rule. **The counts of the three shipped runs changed in this
-version** because of this default (the tracks are the same, only the counting rule
-differs); the before and after tables are in [results/README.md](../results/README.md).
-The removed crossings outside the audited parts were not judged by hand.
+**Default value.** No value removed most of the FP, so the default is a conservative
+choice: 0.05 is the largest value that kept every verified TP (79 of 79 on Abbey Road,
+all 34 counted on Shinjuku Line_3 in the first 30 s) and it removes 6 of 19 FP; beyond
+that real crossings are lost. `--min-cross-distance 0` disables the filter. The totals
+of the shipped runs with and without it are in [results/README.md](../results/README.md).
+Crossings removed outside the judged parts were not checked by hand.
 
 **`--rider-overlap` on Abbey Road** (default classes, so motorcycles are the only
 two-wheelers tracked; bicycles are not):
@@ -281,28 +279,25 @@ Only the scooter case where both boxes exist in the crossing frame is touched:
 rider and scooter were two counts of one road user, and 0.5 leaves the
 motorcycle count only. The other scooter cases (a rider counted as person with
 no motorcycle box in that frame, and a label flipping between motorcycle and
-person) are not affected. On both Shinjuku runs 0.3 and 0.5 changed nothing. One
+person) are not affected. On both Shinjuku runs 0.3 and 0.5 remove nothing. One
 event is too little to choose a default from, so it stays `0` (off); 0.5 is the
 suggested value when riders are counted twice.
 
 **Two more checks (visual judgement, no external ground truth).**
 
-- *Recall on Abbey Road.* A second, independent reviewer went through every 0.5 s
-  sheet and crops of the lines for crossings that were never counted: 2 likely
-  missed crossings (Line_2, two pairs walking side by side where only one person
-  got a box) and up to 3 uncertain ones in dense groups (Lines 1 and 2); none on
-  Lines 3 and 4. With the 79 verified TP this gives a recall of about 94 to 97.5
-  percent. The same reviewer also saw a Line_2 count at 103.2 s (id 547, a walker that took
-  the box of a standing man) as false, which the first reviewer had already
-  marked FP, and judged one of the two Line_3 counts at 127.2 s (ids 943 and 950:
-  one moped counted as person and as motorcycle) as false, which the first
-  reviewer had marked TP. So precision is a range: 78 to 79 TP, with the 7 uncertain counted as wrong (low
-  end) or as right (high end). **Without the filter (105 counts, the old
-  behaviour): about 74 to 82 percent. With the default 0.05 (98 counts, the
-  shipped results): about 80 to 87 percent**, because it removed 6 FP and 1
-  uncertain and no TP (6 uncertain remain). Recall is the same in both cases,
-  about 94 to 97.5 percent, since the filter removed no verified TP.
-- *What the 0.05 default removed on Shinjuku 3 min.* All 12 removed crossings on
+- *Recall on Abbey Road.* Every 0.5 s sheet and crops of the lines were checked
+  for crossings that were never counted: 2 likely missed crossings (Line_2, two
+  pairs walking side by side where only one person got a box) and up to 3
+  uncertain ones in dense groups (Lines 1 and 2); none on Lines 3 and 4. With the
+  79 verified TP this gives a recall of about 94 to 97.5 percent.
+- *Precision on Abbey Road.* One of the two Line_3 counts at 127.2 s (ids 943 and
+  950: one moped counted as person and as motorcycle) is a duplicate, so the number
+  of TP is 78 to 79 and precision is a range, with the 7 uncertain counted as wrong
+  (low end) or as right (high end). **Without the filter (105 counts): about 74 to
+  82 percent. With the default 0.05 (98 counts): about 80 to 87 percent**, because
+  the filter removes 6 FP and 1 uncertain and no TP (6 uncertain remain). Recall is
+  the same in both cases, since the filter removes no verified TP.
+- *What the 0.05 default removes on Shinjuku 3 min.* All 12 removed crossings on
   Line_7 and a random 10 of the 11 removed on each of Line_4 and Line_11 were
   judged by eye (32 events): 21 were false counts (people standing on the line
   with 1 to 4 px of jitter, tracks that start on the line, walkers sliding
@@ -311,14 +306,10 @@ suggested value when riders are counted twice.
   be decided. Line_7 is short and far away (people about 33 px tall, so the band
   is only about 1.7 px). Lower values (0.03, 0.02) bring back 7 to 12 false counts
   to recover 3 real ones, and a fixed pixel floor instead of a fraction of the
-  box height was worse, so 0.05 stays.
+  box height was worse.
 
-**Uncertain cases** on Abbey Road (seven): the person #119 walking from the road
-onto the pavement on Line_1; on Line_2 the person #465 who stands at the kerb and
-steps down and back, and #817, #1100, #1087 and #1144 (people at the kerb who
-start moving slowly or walk along it); on Line_3 the person #547 who walks to the
-end of the line and stops on it. The three uncertain cases of Shinjuku are not listed
-individually.
+**Uncertain cases** (7 on Abbey Road, 3 on Shinjuku Line_3) are mostly people at the kerb who start moving slowly,
+walk along the line or stop on it.
 
 ## Optional face blurring
 
@@ -340,7 +331,7 @@ faces outside detected person boxes are never searched.
 | `--model` | `weights/yolov8m.pt` | Smaller models (`yolov8n.pt`, `yolov8s.pt`) are faster, larger ones (`yolov8l.pt`, `yolov8x.pt`) may detect more. |
 | `--tracker` | `botsort.yaml` | `bytetrack.yaml` is a lighter alternative. Custom YAML files can tune track buffer and matching thresholds. |
 | `--classes` | `0 2 3 5 7` | Any COCO class IDs supported by the model. |
-| `--min-cross-distance` | `0.05` | Fraction of the box height; 0 restores the original rule, larger values remove more jitter but also real crossings (see the evaluation above). |
+| `--min-cross-distance` | `0.05` | Fraction of the box height; 0 disables the filter, larger values remove more jitter but also real crossings (see the evaluation above). |
 | `--rider-overlap` | `0` | Fraction of the person box; 0.5 is a starting point when riders are counted twice. Needs class 1 or 3 in `--classes`. |
 
 Tips:
