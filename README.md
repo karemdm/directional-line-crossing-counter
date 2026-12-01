@@ -17,7 +17,7 @@ command-line interface are both included.
 - Tracks the COCO classes person, car, motorcycle, bus and truck (configurable).
 - Strict segment-to-segment crossing test: objects passing beside the end of a line are not counted.
 - Direction (IN / OUT) from the sign of a 2D cross product; each track ID counted at most once per line.
-- Per-line, per-class IN/OUT counts in a side panel next to the video (nothing hides the scene), with a count badge and a distinct color per line; `--layout overlay` keeps the old on-frame HUD.
+- Per-line, per-class IN/OUT counts in a side panel next to the video (nothing hides the scene), with a count badge and a distinct color per line; `--layout overlay` draws the counts over the frame instead.
 - Optional track export (`--save-tracks`) and re-rendering from it (`--replay-tracks`) without running the detector again.
 - Frames are written as they are processed, so a run stopped early still leaves a playable video.
 - Optional, best-effort face blurring inside person boxes.
@@ -56,6 +56,16 @@ flowchart TD
 - **Anchor and crossing:** the anchor is the bottom-center of the box, `((x1 + x2) // 2, y2)`. The trajectory segment from the previous to the current anchor of the same ID must intersect the drawn segment (counter-clockwise orientation test). With `--frame-step N` the previous anchor is the one of the previous *processed* frame.
 - **Direction:** IN when the anchor moves from the negative to the positive side of the directed line `P1 -> P2` (2D cross product), OUT when it moves from the positive to the negative side. On screen (y pointing down) the positive side is the right-hand side when you walk from `P1` to `P2`; for a horizontal line clicked left to right, moving down is IN. The click order of a line therefore defines which way is IN.
 - **Deduplication:** each line remembers the track IDs it has already counted. The optional `--max-track-gap SECONDS` skips the crossing test for a track that comes back with the same ID after a longer absence. The optional cooldown (`--cooldown-frames`, `--cooldown-px`) also drops a crossing in the same direction close in time and space to a previous one on the same line; the ID is still marked as counted.
+
+### Architecture
+
+`cli.py` (argparse) and `gui.py` (Tkinter launcher) both build a `ProcessingConfig` and call `pipeline.py`, which owns the
+video loop. Lines come from `line_editor.py` (interactive drawing) or `lines_io.py` (JSON). For each processed frame the
+pipeline gets tracks from the Ultralytics tracker (or from `tracks_io.py` when replaying), optionally blurs faces
+(`privacy.py`), and feeds each track's anchor point to `LineCounter` in `counter.py`, which uses the geometry helpers in
+`geometry.py` and keeps the per-line counts. `drawing.py` renders boxes, lines, badges and the side panel;
+`counts_io.py` writes the final counts report. The counting modules (`geometry`, `counter`, `lines_io`, `tracks_io`,
+`counts_io`) use only the standard library, so the counting logic runs and is tested without a detector.
 
 See [docs/how-it-works.md](docs/how-it-works.md) for the formulas, edge cases and tuning tips.
 
@@ -96,11 +106,11 @@ Place the model weights in `weights/` (see [weights/README.md](weights/README.md
 
 ## Results
 
-Example outputs produced by this project (re-encoded to H.264, no audio):
+Example outputs produced by this project (H.264, no audio):
 
 | File | Content |
 |---|---|
-| [`results/shinjuku_line_count.mp4`](results/shinjuku_line_count.mp4) | Busy intersection with several counting lines; per-line IN/OUT counts for people and vehicles in the on-frame HUD (the older `--layout overlay` style, 1280x720). |
+| [`results/shinjuku_line_count.mp4`](results/shinjuku_line_count.mp4) | Busy intersection with several counting lines; per-line IN/OUT counts for people and vehicles in the on-frame HUD (`--layout overlay` style, 1280x720). |
 | [`results/shinjuku_90s_counted.mp4`](results/shinjuku_90s_counted.mp4) | Shinjuku crossing live webcam, 90 s, 12 lines. |
 | [`results/shinjuku_3min_counted.mp4`](results/shinjuku_3min_counted.mp4) | Same webcam, 3 min, 12 lines. |
 | [`results/abbey_road_3min_counted.mp4`](results/abbey_road_3min_counted.mp4) | Abbey Road crossing live webcam, 3 min, 4 lines. |
@@ -179,7 +189,7 @@ line-counter --input video.mp4 --lines lines.json --no-display \
 - **Longer-memory tracker:** `--tracker configs/botsort_reid.yaml` keeps lost tracks for 90 processed frames (about 3 s at 30 fps with `--frame-step 1`, about 9 s with `--frame-step 3`, because the tracker only sees the processed frames), uses lower thresholds for weak detections and re-identifies people by appearance. `configs/bytetrack_long.yaml` is a lighter alternative without ReID.
 - **Fixed camera:** `configs/botsort_reid_static.yaml` is the same tracker without camera-motion compensation. On a camera that does not move this skips the costly global-motion step at no loss, so it is the better choice for street webcams; the results in `results/` use it.
 - **Fewer frames:** `--frame-step 2` (or 3) processes every Nth frame and writes the output at fps/N, which keeps long videos feasible at a large `--imgsz`. Keep it low for fast movers: people must not travel too far between processed frames.
-- **People standing on a line (optional):** the anchor of a person who stands still on the line jitters across it and can be counted. `--min-cross-distance` (default `0.05`) counts a crossing only after the anchor is that fraction of the box height away from the line on the new side. On the Abbey Road audit this removed 6 of 19 false counts without losing a verified one; larger values also removed real crossings (see [the evaluation](docs/how-it-works.md#evaluation-of-the-two-filters)). `--min-cross-distance 0` restores the original rule (any step that touches the line counts). Since this default, the counts in `results/` are 6 to 7 percent lower than before; see [results/README.md](results/README.md).
+- **People standing on a line (optional):** the anchor of a person who stands still on the line jitters across it and can be counted. `--min-cross-distance` (default `0.05`) counts a crossing only after the anchor is that fraction of the box height away from the line on the new side. In a visual check on Abbey Road this removed 6 of 19 false counts without losing a verified one; larger values also removed real crossings (see [the evaluation](docs/how-it-works.md#evaluation-of-the-two-filters)). `--min-cross-distance 0` disables the filter (any step that touches the line counts). On the example runs the filter lowers the totals by 6 to 7 percent; see [results/README.md](results/README.md).
 - **Riders (optional):** `--rider-overlap 0.5` does not count a person whose box overlaps a motorcycle (or bicycle) box by that fraction, so a scooter rider detected as person and as motorcycle is counted once. Class 1 (bicycle) is not in the default `--classes`; add it (`--classes 0 1 2 3 5 7`) to use it for bicycles. It is off by default.
 - **Duplicate crossings (optional):** if ID switches double-count the same person at a line, try `--cooldown-frames 15 --cooldown-px 40`. It is off by default because it can also hide two real people crossing side by side in a crowd.
 
@@ -220,10 +230,9 @@ time and compare the counts on a short clip you have verified by eye.
 Fixed internal values (in `ProcessingConfig`): face detector confidence `0.3`,
 blur kernel `51x51`, blur sigma `30`.
 
-> **Note on `--conf`:** the default `0.01` is kept from the original prototype.
-> It is very permissive: it keeps weak detections (fewer lost tracks) but also
-> produces false positives. Values in the range 0.1-0.25 are a more usual
-> starting point.
+> **Note on `--conf`:** the default `0.01` is very permissive: it keeps weak
+> detections (fewer lost tracks) but also produces false positives. Values in
+> the range 0.1-0.25 are a more usual starting point.
 
 ## Output
 
@@ -297,14 +306,15 @@ Run the tests with `pytest` (`pip install -e .[dev]`; no model or weights are ne
 
 ## Accuracy
 
-Counts are not ground truth. In a visual check of the Abbey Road run (one video, two
-reviewers, judgement from frame crops, no external ground truth), about 74 to 82
-percent of the 105 crossings counted without the filter were real, and about 80 to 87
-percent of the 98 counted with the default `--min-cross-distance 0.05` (the number that
-applies to the shipped results); about 94 to 97.5 percent of the real crossings were
-counted either way (the filter removed none of the verified ones). The ranges come from
-counting the uncertain cases as wrong or as right. A second check of what the default `--min-cross-distance` removed on
-Shinjuku 3 min found about 5 false counts removed for each real crossing lost.
+Counts are not ground truth. In a visual check of the Abbey Road run (one video,
+judgement from frame crops, no external ground truth), about 74 to 82 percent of the
+105 crossings counted without the filter were real, and about 80 to 87 percent of the
+98 counted with the default `--min-cross-distance 0.05` (the counting rule of the
+shipped results); about 94 to 97.5 percent of the real crossings were counted either
+way (the filter removed none of the verified ones). The ranges come from counting the
+uncertain cases as wrong or as right. A check of the crossings the default
+`--min-cross-distance` removes on Shinjuku 3 min found about 5 false counts removed
+for each real crossing lost.
 Stationary people at a line are the main source of false counts; dense groups are
 undercounted; a rider can count twice (person and motorcycle) unless `--rider-overlap`
 is set. Details and limits: [evaluation](docs/how-it-works.md#evaluation-of-the-two-filters).
