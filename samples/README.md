@@ -10,7 +10,7 @@ Input clips to try the counter on, each with the counting lines that were used f
 
 ## About the footage
 
-- The clips were captured from public live webcam streams (street cameras filming a public crossing). People appear in public spaces and are shown only to illustrate the method; if you appear in a clip and want it removed, please please open an issue.
+- The clips were captured from public live webcam streams (street cameras filming a public crossing). People appear in public spaces and are shown only to illustrate the method; if you appear in a clip and want it removed, please open an issue.
 - Each clip is H.264, 1920x1080, 30 fps, without audio.
 - The lines files use pixel coordinates of the 1920x1080 frame, so they only fit these clips at that resolution. The click order of a line defines which way is IN.
 

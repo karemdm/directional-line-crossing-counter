@@ -161,4 +161,4 @@ line-counter --input samples/shinjuku_3min.mp4 --lines samples/shinjuku_lines.js
 The three live-webcam runs use clips captured from public live streams (see [../samples/README.md](../samples/README.md)). `shinjuku_line_count.mp4` is a publicly available street recording.
 
 People appear in public spaces; the outputs are shown only to illustrate the method.
-If you appear in a video and want it removed, please please open an issue.
+If you appear in a video and want it removed, please open an issue.
